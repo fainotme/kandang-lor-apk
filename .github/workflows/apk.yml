@@ -1,0 +1,69 @@
+name: Bangun APK Kandang Lor
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - '.github/workflows/apk.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.5'
+
+      # Kunci tanda tangan: pakai rahasia repo bila ada (APK baru bisa menimpa versi lama di HP).
+      # Bila tidak ada, dibuat kunci sementara (tiap build berbeda; copot dulu versi lama sebelum memasang yang baru).
+      - name: Siapkan kunci tanda tangan
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS_SECRET: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KS_B64" ] && [ -n "$KS_PASS_SECRET" ]; then
+            echo "$KS_B64" | base64 -d > "$GITHUB_WORKSPACE/release.jks"
+            echo "KS_PASS=$KS_PASS_SECRET" >> "$GITHUB_ENV"
+            echo "Memakai kunci tanda tangan dari rahasia repo."
+          else
+            keytool -genkeypair -keystore "$GITHUB_WORKSPACE/release.jks" -alias kandang -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass kandanglor -keypass kandanglor -dname "CN=Kandang Lor, O=Kandang Lor"
+            echo "KS_PASS=kandanglor" >> "$GITHUB_ENV"
+            echo "Memakai kunci sementara."
+          fi
+          echo "KS_FILE=$GITHUB_WORKSPACE/release.jks" >> "$GITHUB_ENV"
+          echo "KS_ALIAS=kandang" >> "$GITHUB_ENV"
+
+      - name: Bangun APK
+        working-directory: android
+        run: gradle assembleRelease --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kandang-lor-apk
+          path: android/app/build/outputs/apk/release/*.apk
+
+      # Salinan APK di cabang "apk" (satu commit, selalu ditimpa) agar mudah diunduh dari repo.
+      - name: Simpan APK ke cabang apk
+        run: |
+          mkdir -p /tmp/pub && cp android/app/build/outputs/apk/release/*.apk /tmp/pub/kandang-lor.apk
+          cd /tmp/pub
+          git init -q -b apk
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add kandang-lor.apk
+          git commit -q -m "APK build ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" apk

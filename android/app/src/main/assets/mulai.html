@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kandang Lor</title>
+<style>
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#EEF5EF;color:#10243A;line-height:1.45}
+.kepala{background:#1F4E46;color:#fff;padding:28px 20px 56px;text-align:center}
+.kepala img{width:84px;height:84px;border-radius:22px;display:block;margin:0 auto 12px}
+.kepala h1{margin:0;font-size:22px}
+.kepala p{margin:4px 0 0;opacity:.85;font-size:14px}
+.isi{max-width:480px;margin:-36px auto 0;padding:0 16px 32px}
+.kartu{background:#fff;border-radius:18px;padding:18px;box-shadow:0 2px 10px rgba(16,36,58,.08);margin-bottom:14px}
+.kotak{border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:15px}
+.kotak.awas{background:#FFF1CC;color:#6B4A00}
+.kotak.buruk{background:#FCE3DE;color:#8A2616}
+h2{margin:0 0 6px;font-size:17px}
+p{margin:0 0 10px;font-size:15px}
+.kecil{font-size:13.5px;color:#4F6275}
+textarea,input{width:100%;font:inherit;font-size:15px;padding:12px;border:1.5px solid #C7D3DB;border-radius:12px;background:#fff;color:#10243A}
+textarea{min-height:92px;resize:vertical}
+button{font:inherit;font-weight:700;font-size:16px;border:0;border-radius:14px;min-height:50px;padding:0 18px;width:100%;margin-top:10px;background:#1F4E46;color:#fff}
+button.lain{background:#fff;color:#1F4E46;border:1.5px solid #1F4E46}
+button:active{opacity:.8}
+details{margin-top:6px}
+summary{font-weight:700;font-size:14.5px;color:#1F4E46;padding:10px 0;cursor:pointer}
+#salah{display:none}
+</style>
+</head>
+<body>
+<div class="kepala">
+  <img src="logo.png" alt="">
+  <h1>Kandang Lor</h1>
+  <p>Pantau dan atur kandang</p>
+</div>
+<div class="isi">
+  <div id="pesan"></div>
+
+  <div class="kartu">
+    <h2>Masuk dengan tautan bot</h2>
+    <p>Di Telegram, kirim perintah <b>/web</b> ke bot kandang, salin tautannya, lalu tempel di sini. Cukup sekali; aplikasi mengingatnya.</p>
+    <textarea id="tautan" placeholder="https://…/?t=…" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
+    <div class="kotak buruk" id="salah" style="margin-top:10px;margin-bottom:0"></div>
+    <button id="masuk">Masuk</button>
+  </div>
+
+  <div class="kartu">
+    <h2>Sudah pernah masuk?</h2>
+    <p class="kecil">Coba buka lagi web kandang.</p>
+    <button class="lain" id="buka">Buka web kandang</button>
+  </div>
+
+  <div class="kartu">
+    <details>
+      <summary>Alamat server</summary>
+      <p class="kecil">Ubah hanya bila server kandang pindah alamat. Harus diawali https://</p>
+      <input id="alamat" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false">
+      <button class="lain" id="simpan">Simpan alamat</button>
+    </details>
+  </div>
+</div>
+<script>
+(function(){
+  var KL=window.KL||null, q=new URLSearchParams(location.search).get('m');
+  function $(i){return document.getElementById(i)}
+  var p=$('pesan');
+  if(q==='belum')p.innerHTML='<div class="kotak awas"><b>Belum masuk.</b> Server belum mengenali aplikasi ini. Tempel tautan dari bot Telegram di bawah.</div>';
+  else if(q==='putus')p.innerHTML='<div class="kotak buruk"><b>Tidak tersambung.</b> Periksa internet di HP, atau server kandang sedang mati. Lalu coba lagi.</div>';
+  if(KL)try{$('alamat').value=KL.alamat()}catch(e){}
+  function salah(t){var s=$('salah');s.textContent=t;s.style.display=t?'block':'none'}
+  $('masuk').onclick=function(){
+    var v=$('tautan').value.trim();salah('');
+    if(!v){salah('Tempel tautannya dulu.');return}
+    if(!KL){salah('Hanya berjalan di dalam aplikasi.');return}
+    if(!KL.masuk(v))salah('Tautan ini bukan dari server kandang. Cek lagi: harus diawali alamat server di bawah, dan memakai https.');
+  };
+  $('buka').onclick=function(){if(KL)KL.buka()};
+  $('simpan').onclick=function(){
+    if(!KL)return;
+    if(KL.simpanAlamat($('alamat').value)){$('alamat').value=KL.alamat();alert('Alamat disimpan.')}
+    else alert('Alamat tidak sah. Awali dengan https://');
+  };
+})();
+</script>
+</body>
+</html>
